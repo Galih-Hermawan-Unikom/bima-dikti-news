@@ -601,8 +601,8 @@
     },
     "bima:surat:1666/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir pui-pt 2026:initial": {
       "event_key": "bima:surat:1666/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir pui-pt 2026:initial",
-      "status": "reserved",
-      "attempts": 0,
+      "status": "sending",
+      "attempts": 1,
       "items": [
         {
           "title": "Pemberitahuan Batas Waktu Pengunggahan Laporan Akhir PUI-PT 2026",
@@ -623,7 +623,8 @@
       "sent_chunks": [],
       "sent_documents": [],
       "receipts": [],
-      "send_files": true
+      "send_files": true,
+      "attempted_at": "2026-12-04T04:31:46.723821+00:00"
     }
   },
   "last_successful_poll_at": "2026-12-03T02:36:07.933195+00:00"
