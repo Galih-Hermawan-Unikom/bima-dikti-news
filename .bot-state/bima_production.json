@@ -144,7 +144,8 @@
     "bima:surat:1604/dst/c3/dt.06.01/2026|title:pemberitahuan pelaksanaan monitoring dan evaluasi program kosabangsa tahun 2026:initial": "2026-11-22T11:37:57.905569+00:00",
     "bima:surat:1638/dst/c3/dt.05.00/2026|title:pemberitahuan penutupan sementara fasilitas pengkinian capaian luaran program rikub:initial": "2026-11-25T19:23:47.558149+00:00",
     "bima:surat:1648/dst/c3/dt.06.01/2026|title:pemberitahuan pelaksanaan monitoring dan evaluasi aksara mahasiswa 2026:initial": "2026-11-29T17:58:27.503658+00:00",
-    "bima:surat:1666/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir pui-pt 2026:initial": "2026-12-04T04:31:46.723821+00:00"
+    "bima:surat:1666/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir pui-pt 2026:initial": "2026-12-04T04:31:46.723821+00:00",
+    "bima:surat:1686/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir program penelitian ta 2026:initial": "2026-12-04T04:31:46.723821+00:00"
   },
   "outbox": {
     "bima:surat:1454/dst/c3/dt.06.01/2026|title:pemberitahuan jadwal pelaporan dan monitoring dan evaluasi internal program pengabdian kepada masyarakat tahun anggaran 2026:initial": {
@@ -642,6 +643,32 @@
       ],
       "send_files": true,
       "attempted_at": "2026-12-04T04:31:46.723821+00:00"
+    },
+    "bima:surat:1686/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir program penelitian ta 2026:initial": {
+      "event_key": "bima:surat:1686/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir program penelitian ta 2026:initial",
+      "status": "reserved",
+      "attempts": 0,
+      "items": [
+        {
+          "title": "Pemberitahuan Batas Waktu Pengunggahan Laporan Akhir Program Penelitian TA 2026",
+          "surat": "1686/DST/C3/DT.05.00/2026",
+          "date": "03 Desember 2026",
+          "documents": [
+            {
+              "name": "Pemberitahuan Batas Waktu Pengunggahan Laporan Akhir Program Penelitian TA 2026.pdf"
+            }
+          ],
+          "url": "https://bima.kemdiktisaintek.go.id/pengumuman",
+          "scraped_at": "2026-12-04T04:31:09.194437"
+        }
+      ],
+      "chunks": [
+        "<b>📢 PENGUMUMAN BARU BIMA KEMDIKTISAINTEK</b>\n\n📅 04/12/2026 11:32 WIB\n🔢 Jumlah: 1 item baru\n🏛️ BIMA: 1\n\n<b>1. Pemberitahuan Batas Waktu Pengunggahan Laporan Akhir Program Penelitian TA 2026</b>\n   📜 1686/DST/C3/DT.05.00/2026\n   📆 03 Desember 2026\n   📦 Dokumen: 1 file\n   📎 Pemberitahuan Batas Waktu Pengunggahan Laporan Akhir Program Penelitian TA 2026.pdf\n   🔗 https://bima.kemdiktisaintek.go.id/pengumuman\n\n━━━━━━━━━━━━━━━━━━━━\n<i>Bot Dikti News</i>"
+      ],
+      "sent_chunks": [],
+      "sent_documents": [],
+      "receipts": [],
+      "send_files": true
     }
   },
   "last_successful_poll_at": "2026-12-03T02:36:07.933195+00:00"
