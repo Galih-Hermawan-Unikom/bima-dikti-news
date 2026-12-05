@@ -691,8 +691,8 @@
     },
     "bima:surat:1665/dst/c3/dt.05.00/2026|title:pemberitahuan pengunggahan laporan akhir program rikub tahun 2026:initial": {
       "event_key": "bima:surat:1665/dst/c3/dt.05.00/2026|title:pemberitahuan pengunggahan laporan akhir program rikub tahun 2026:initial",
-      "status": "reserved",
-      "attempts": 0,
+      "status": "sending",
+      "attempts": 1,
       "items": [
         {
           "title": "Pemberitahuan Pengunggahan Laporan Akhir Program RIKUB Tahun 2026",
@@ -713,7 +713,8 @@
       "sent_chunks": [],
       "sent_documents": [],
       "receipts": [],
-      "send_files": true
+      "send_files": true,
+      "attempted_at": "2026-12-05T07:59:52.029985+00:00"
     }
   },
   "last_successful_poll_at": "2026-12-04T22:35:59.910127+00:00"
