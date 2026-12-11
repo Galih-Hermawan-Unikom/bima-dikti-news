@@ -146,7 +146,8 @@
     "bima:surat:1648/dst/c3/dt.06.01/2026|title:pemberitahuan pelaksanaan monitoring dan evaluasi aksara mahasiswa 2026:initial": "2026-11-29T17:58:27.503658+00:00",
     "bima:surat:1666/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir pui-pt 2026:initial": "2026-12-04T04:31:46.723821+00:00",
     "bima:surat:1686/dst/c3/dt.05.00/2026|title:pemberitahuan batas waktu pengunggahan laporan akhir program penelitian ta 2026:initial": "2026-12-04T04:31:46.723821+00:00",
-    "bima:surat:1665/dst/c3/dt.05.00/2026|title:pemberitahuan pengunggahan laporan akhir program rikub tahun 2026:initial": "2026-12-05T07:59:52.029985+00:00"
+    "bima:surat:1665/dst/c3/dt.05.00/2026|title:pemberitahuan pengunggahan laporan akhir program rikub tahun 2026:initial": "2026-12-05T07:59:52.029985+00:00",
+    "bima:surat:1216/dst/c2/dt.03.04/2026|title:pengumuman penerima program insentif artikel pada jurnal internasional bereputasi tahun 2026:initial": "2026-12-11T05:59:25.598205+00:00"
   },
   "outbox": {
     "bima:surat:1454/dst/c3/dt.06.01/2026|title:pemberitahuan jadwal pelaporan dan monitoring dan evaluasi internal program pengabdian kepada masyarakat tahun anggaran 2026:initial": {
@@ -732,6 +733,32 @@
       ],
       "send_files": true,
       "attempted_at": "2026-12-05T07:59:52.029985+00:00"
+    },
+    "bima:surat:1216/dst/c2/dt.03.04/2026|title:pengumuman penerima program insentif artikel pada jurnal internasional bereputasi tahun 2026:initial": {
+      "event_key": "bima:surat:1216/dst/c2/dt.03.04/2026|title:pengumuman penerima program insentif artikel pada jurnal internasional bereputasi tahun 2026:initial",
+      "status": "reserved",
+      "attempts": 0,
+      "items": [
+        {
+          "title": "Pengumuman Penerima Program Insentif Artikel pada Jurnal Internasional Bereputasi Tahun 2026",
+          "surat": "1216/DST/C2/DT.03.04/2026",
+          "date": "10 Desember 2026",
+          "documents": [
+            {
+              "name": "Pengumuman Penerima Program Insentif Artikel pada Jurnal Internasional Bereputasi Tahun 2026.pdf"
+            }
+          ],
+          "url": "https://bima.kemdiktisaintek.go.id/pengumuman",
+          "scraped_at": "2026-12-11T05:58:41.829679"
+        }
+      ],
+      "chunks": [
+        "<b>📢 PENGUMUMAN BARU BIMA KEMDIKTISAINTEK</b>\n\n📅 11/12/2026 12:59 WIB\n🔢 Jumlah: 1 item baru\n🏛️ BIMA: 1\n\n<b>1. Pengumuman Penerima Program Insentif Artikel pada Jurnal Internasional Bereputasi Tahun 2026</b>\n   📜 1216/DST/C2/DT.03.04/2026\n   📆 10 Desember 2026\n   📦 Dokumen: 1 file\n   📎 Pengumuman Penerima Program Insentif Artikel pada Jurnal Internasional Bereputasi Tahun 2026.pdf\n   🔗 https://bima.kemdiktisaintek.go.id/pengumuman\n\n━━━━━━━━━━━━━━━━━━━━\n<i>Bot Dikti News</i>"
+      ],
+      "sent_chunks": [],
+      "sent_documents": [],
+      "receipts": [],
+      "send_files": true
     }
   },
   "last_successful_poll_at": "2026-12-10T09:49:54.063628+00:00"
