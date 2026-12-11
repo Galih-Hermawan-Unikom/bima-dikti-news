@@ -736,7 +736,7 @@
     },
     "bima:surat:1216/dst/c2/dt.03.04/2026|title:pengumuman penerima program insentif artikel pada jurnal internasional bereputasi tahun 2026:initial": {
       "event_key": "bima:surat:1216/dst/c2/dt.03.04/2026|title:pengumuman penerima program insentif artikel pada jurnal internasional bereputasi tahun 2026:initial",
-      "status": "sending",
+      "status": "delivered",
       "attempts": 1,
       "items": [
         {
