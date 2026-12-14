@@ -781,8 +781,8 @@
     },
     "bima:surat:1785/dst/c3/dt.06.01/2026|title:pemberitahuan batas akhir pengunggahan laporan akhir program pengabdian kepada masyarakat tahun anggaran 2026:initial": {
       "event_key": "bima:surat:1785/dst/c3/dt.06.01/2026|title:pemberitahuan batas akhir pengunggahan laporan akhir program pengabdian kepada masyarakat tahun anggaran 2026:initial",
-      "status": "reserved",
-      "attempts": 0,
+      "status": "sending",
+      "attempts": 1,
       "items": [
         {
           "title": "Pemberitahuan Batas Akhir Pengunggahan Laporan Akhir Program Pengabdian kepada Masyarakat Tahun Anggaran 2026",
@@ -803,7 +803,8 @@
       "sent_chunks": [],
       "sent_documents": [],
       "receipts": [],
-      "send_files": true
+      "send_files": true,
+      "attempted_at": "2026-12-14T14:26:16.040868+00:00"
     }
   },
   "last_successful_poll_at": "2026-12-13T21:54:32.923272+00:00"
