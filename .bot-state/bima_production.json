@@ -800,9 +800,18 @@
       "chunks": [
         "<b>📢 PENGUMUMAN BARU BIMA KEMDIKTISAINTEK</b>\n\n📅 14/12/2026 21:26 WIB\n🔢 Jumlah: 1 item baru\n🏛️ BIMA: 1\n\n<b>1. Pemberitahuan Batas Akhir Pengunggahan Laporan Akhir Program Pengabdian kepada Masyarakat Tahun Anggaran 2026</b>\n   📜 1785/DST/C3/DT.06.01/2026\n   📆 12 Desember 2026\n   📦 Dokumen: 1 file\n   📎 Pemberitahuan Batas Akhir Pengunggahan Laporan Akhir Program Pengabdian kepada Masyarakat Tahun Anggaran 2026.pdf\n   🔗 https://bima.kemdiktisaintek.go.id/pengumuman\n\n━━━━━━━━━━━━━━━━━━━━\n<i>Bot Dikti News</i>"
       ],
-      "sent_chunks": [],
+      "sent_chunks": [
+        1
+      ],
       "sent_documents": [],
-      "receipts": [],
+      "receipts": [
+        {
+          "method": "sendMessage",
+          "http_status": 200,
+          "ok": true,
+          "message_id": 326
+        }
+      ],
       "send_files": true,
       "attempted_at": "2026-12-14T14:26:16.040868+00:00"
     }
