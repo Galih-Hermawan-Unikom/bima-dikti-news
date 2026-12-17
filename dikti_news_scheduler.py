@@ -149,6 +149,8 @@ def run_source(source, env, *, read_head=master_head, bima_youtube=None, kemdikt
     child = dict(env)
     auto = 'true' if result[source + '_auto_send'] else 'false'
     if source == 'kemdiktisaintek':
+        from kemdiktisaintek_diagnostics import report_diagnostics
+
         if kemdikti is None:
             from kemdiktisaintek_prod_runtime import run as kemdikti
         child.update(KEMDIKTISAINTEK_PRODUCTION_REVIEWED_SHA=result['sha'],
@@ -156,7 +158,9 @@ def run_source(source, env, *, read_head=master_head, bima_youtube=None, kemdikt
                      KEMDIKTISAINTEK_PRODUCTION_AUTO_SEND=auto)
         report = kemdikti('POLL', child)
         if report.get('api_health') == 'FAILED' or report.get('ambiguous_this_poll') or report.get('delivery_error'):
-            raise ScheduleError('KEMDIKTISAINTEK_POLL_REQUIRES_ATTENTION')
+            error = ScheduleError('KEMDIKTISAINTEK_POLL_REQUIRES_ATTENTION')
+            error.diagnostics = report_diagnostics(report)
+            raise error
         return report
     if bima_youtube is None:
         import production_runtime
@@ -192,6 +196,11 @@ def main():
         result = plan(os.environ) if args.mode == 'plan' else run_source(args.mode, os.environ)
         if args.mode == 'plan' and result.get('observation_only'):
             result['rehearsal'] = read_only_rehearsal(os.environ, result['rehearsal_sources'])
+        if args.mode == 'kemdiktisaintek':
+            from kemdiktisaintek_diagnostics import emit_diagnostics, report_diagnostics
+
+            emit_diagnostics(report_diagnostics(result))
+            result = {key: value for key, value in result.items() if key != 'diagnostics'}
         if args.mode == 'plan' and os.environ.get('GITHUB_OUTPUT'):
             with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as stream:
                 for key, value in result.items():
@@ -201,11 +210,26 @@ def main():
         print('DIKTI_NEWS_PRODUCTION=' + json.dumps(result, sort_keys=True))
         return 0
     except ScheduleError as exc:
+        if args.mode == 'kemdiktisaintek' and getattr(exc, 'diagnostics', None):
+            from kemdiktisaintek_diagnostics import emit_diagnostics
+
+            emit_diagnostics(exc.diagnostics)
         print('DIKTI_NEWS_PRODUCTION_BLOCKED=' + str(exc))
         return 1
     except Exception as exc:
         # Match production_runtime's safe failure reporting. Request exceptions
         # can contain Telegram URLs; never print the raw exception or traceback.
+        if args.mode == 'kemdiktisaintek':
+            # Keep the existing exit status even when dependency import itself failed.
+            try:
+                from kemdiktisaintek_diagnostics import emit_diagnostics, failure
+            except ImportError:
+                pass
+            else:
+                detail = failure(exc, 'scheduler')
+                emit_diagnostics([detail])
+                print('DIKTI_NEWS_PRODUCTION_BLOCKED=' + detail['exception_type'])
+                return 1
         print('DIKTI_NEWS_PRODUCTION_BLOCKED=' + type(exc).__name__)
         return 1
 

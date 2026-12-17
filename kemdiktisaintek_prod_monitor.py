@@ -1,10 +1,13 @@
 """Bounded capture and transactional observation-only monitor. No sender/outbox planning."""
+from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import timedelta
 import json
 from urllib.parse import urlencode
+from uuid import UUID
 
+from kemdiktisaintek_diagnostics import diagnostic_step, endpoint_fields
 from kemdiktisaintek_prod_parser import BASE, parse_api_list, parse_detail, normalize_url, _dedupe
 from kemdiktisaintek_prod_policy import POLICY_VERSION, classify, normalized
 from kemdiktisaintek_prod_state import (SOURCE, StateError, StateConflict, fingerprint,
@@ -30,12 +33,14 @@ class Capture:
     healthy: bool = True
 
 
-def capture_window(client, state=None, *, at, pages=2, detail_budget=10, adaptive=False):
+def capture_window(client, state=None, *, at, pages=2, detail_budget=10, adaptive=False,
+                   verify_prefix=False):
     """Reuse Stage 1 API/detail parsers. All requested pages/details must succeed.
 
     Adaptive production polls extend to a full known page or archive end, up to
     100 listings/details. A hard cap without overlap holds candidates. Created
     order is checked as traversal evidence, never used as publication time.
+    A bounded diagnostic caller can request the same head/order checks without state.
     """
     timestamp(at)
     if (type(pages) is not int or not 1 <= pages <= MAX_CAPTURE_PAGES
@@ -45,17 +50,21 @@ def capture_window(client, state=None, *, at, pages=2, detail_budget=10, adaptiv
     observations = state['observations'] if state else {}
     records, all_items, total, seen, duplicates = [], [], None, {}, []
     boundary, first_page = False, None
+    page_uuids = []
     for number in range(1, (MAX_CAPTURE_PAGES if adaptive else pages) + 1):
         url = BASE + '/api/announcement?' + urlencode({'page': number, 'size': 10, 'search': ''})
-        body = client.fetch(url)
-        parsed = parse_api_list(body, url)
-        raw = json.loads(body)
-        if total is not None and parsed['total'] != total:
-            raise CaptureError('TOTAL_CHANGED_DURING_CAPTURE')
-        total = parsed['total']
-        expected = max(0, min(10, total - (number - 1) * 10))
-        if len(raw['data']) != expected:
-            raise CaptureError('PARTIAL_API_PAGE')
+        with diagnostic_step('listing', 'LISTING_ERROR', page_number=number, **endpoint_fields(url)):
+            body = client.fetch(url)
+            parsed = parse_api_list(body, url)
+            raw = json.loads(body)
+            if total is not None and parsed['total'] != total:
+                raise CaptureError('TOTAL_CHANGED_DURING_CAPTURE')
+            total = parsed['total']
+            expected = max(0, min(10, total - (number - 1) * 10))
+            if len(raw['data']) != expected:
+                raise CaptureError('PARTIAL_API_PAGE')
+        if verify_prefix:
+            page_uuids.append([str(UUID(row['id'])) for row in raw['data'] if row.get('id') is not None])
         for row in raw['data']:
             key = row.get('id') or row.get('slug')
             if key in seen:
@@ -71,7 +80,8 @@ def capture_window(client, state=None, *, at, pages=2, detail_budget=10, adaptiv
         if not parsed['next_url'] or (adaptive and number >= pages and known_page):
             boundary = True
             break
-    items = _dedupe(all_items)
+    with diagnostic_step('pagination', 'PAGINATION_ERROR'):
+        items = _dedupe(all_items)
     unknown = [i for i, row in enumerate(items) if row['id'] not in observations]
     known = [i for i, row in enumerate(items) if row['id'] in observations]
     known.sort(key=lambda i: observations[items[i]['id']].get('detail_checked_at') or '')
@@ -82,24 +92,35 @@ def capture_window(client, state=None, *, at, pages=2, detail_budget=10, adaptiv
         selected = selected[:detail_budget]
     for index in selected:
         listing = items[index]
-        items[index] = parse_detail(client.fetch(listing['url']), listing['url'], listing)
+        with diagnostic_step('detail', 'DETAIL_ERROR', announcement_uuid=listing['id'],
+                             **endpoint_fields(listing['url'])):
+            items[index] = parse_detail(client.fetch(listing['url']), listing['url'], listing)
     coverage = {'requested_pages': len(records) if adaptive else pages, 'captured_pages': len(records), 'pages': records,
                 'total_reported': total, 'listing_count': len(items), 'detail_count': len(selected),
                 'detail_budget': detail_budget, 'archive_complete': False,
                 'all_requested_pages_healthy': True, 'unfiltered': True}
-    if adaptive:
+    if adaptive or verify_prefix:
         # Detect movement during capture rather than sorting away conflicting evidence.
-        head = parse_api_list(client.fetch(records[0]['url']), records[0]['url'])
-        if head['total'] != total or head['items'] != first_page:
-            raise CaptureError('PAGINATION_CHANGED_DURING_CAPTURE')
+        url = records[0]['url']
+        with diagnostic_step('head_recheck', 'HEAD_RECHECK_ERROR', page_number=1,
+                             head_rechecked=False, **endpoint_fields(url)) as detail:
+            head = parse_api_list(client.fetch(url), url)
+            if head['total'] != total or head['items'] != first_page:
+                raise CaptureError('PAGINATION_CHANGED_DURING_CAPTURE')
+            detail['head_rechecked'] = True
         try:
             created = [timestamp(i.get('created_at')) for i in all_items]
             ordered = all(a >= b for a, b in zip(created, created[1:]))
         except StateError:
             ordered = False
-        coverage.update(adaptive=True, boundary_reached=boundary,
-                        listing_order_valid=ordered, head_rechecked=True,
-                        max_pages=MAX_CAPTURE_PAGES, max_details=MAX_CAPTURE_DETAILS)
+        coverage.update(boundary_reached=boundary, listing_order_valid=ordered, head_rechecked=True)
+    if adaptive:
+        coverage.update(adaptive=True, max_pages=MAX_CAPTURE_PAGES, max_details=MAX_CAPTURE_DETAILS)
+    if verify_prefix:
+        counts = Counter(identifier for page in page_uuids for identifier in page)
+        presence = Counter(identifier for page in page_uuids for identifier in set(page))
+        coverage.update(duplicate_uuid_count=sum(count > 1 for count in counts.values()),
+                        cross_page_overlap_count=sum(count > 1 for count in presence.values()))
     return Capture(at, items, coverage, sorted(set(duplicates)))
 
 

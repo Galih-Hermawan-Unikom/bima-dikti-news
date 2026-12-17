@@ -6,6 +6,7 @@ import re
 
 import requests
 
+from kemdiktisaintek_diagnostics import diagnostic_step, note_response
 from kemdiktisaintek_prod_state import (
     STATE_BRANCH, STATE_PATH, MAX_BYTES, StateError, StateConflict, canonical,
 )
@@ -43,6 +44,7 @@ class RemoteState:
 
     def _raw(self, *, missing_ok=False):
         response = self._get(self.contents + '?ref=' + STATE_BRANCH)
+        note_response(response)
         if missing_ok and response.status_code == 404:
             return None, None
         if response.status_code != 200:
@@ -60,8 +62,9 @@ class RemoteState:
             raise StateError('REMOTE_STATE_CONTENT_INVALID') from None
 
     def load(self):
-        state, sha = self._raw()
-        return validate_delivery_state(state), sha
+        with diagnostic_step('state', 'STATE_ERROR'):
+            state, sha = self._raw()
+            return validate_delivery_state(state), sha
 
     def checkpoint(self, state, expected):
         previous, sha = self.load()
@@ -81,6 +84,7 @@ class RemoteState:
                                         timeout=45, allow_redirects=False)
         except Exception:
             raise StateError('REMOTE_CHECKPOINT_OUTCOME_UNKNOWN') from None
+        note_response(response)
         if response.status_code in {409, 422}:
             raise StateConflict('REMOTE_CAS_CONFLICT')
         try:

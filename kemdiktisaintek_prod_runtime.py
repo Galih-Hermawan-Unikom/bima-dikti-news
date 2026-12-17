@@ -5,6 +5,7 @@ import json
 import os
 import re
 
+from kemdiktisaintek_diagnostics import diagnostic_step, emit_diagnostics, failure, report_diagnostics
 from kemdiktisaintek_prod_parser import AnnouncementClient
 from kemdiktisaintek_prod_monitor import capture_window, initialize
 from kemdiktisaintek_prod_state import StateError
@@ -50,7 +51,8 @@ def run(mode, env, *, clock=None, backend=None, source=None, gateway=None):
             if source is None:
                 client.session.close()
     _review_gate(env, initialize_mode=(mode == 'INITIALIZE'))
-    remote = backend or RemoteState(env.get('GITHUB_TOKEN', ''))
+    with diagnostic_step('state', 'STATE_ERROR'):
+        remote = backend or RemoteState(env.get('GITHUB_TOKEN', ''))
     if mode == 'INITIALIZE':
         client = source or AnnouncementClient()
         try:
@@ -76,12 +78,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = run(args.mode, os.environ)
-        print('KEMDIKTISAINTEK_PRODUCTION_RUN=' + json.dumps(report, ensure_ascii=True, sort_keys=True))
+        details = report_diagnostics(report)
+        emit_diagnostics(details)
+        public_report = {k: v for k, v in report.items()
+                         if k not in {'diagnostics', 'capture_error', 'delivery_error'}}
+        if report.get('delivery_error'):
+            public_report['delivery_error'] = 'DELIVERY_ERROR'
+        print('KEMDIKTISAINTEK_PRODUCTION_RUN=' + json.dumps(public_report, ensure_ascii=True, sort_keys=True))
         return 1 if report.get('api_health') == 'FAILED' or report.get('ambiguous_this_poll', 0) else 0
     except Exception as exc:
-        safe = str(exc) if isinstance(exc, StateError) else type(exc).__name__
+        detail = failure(exc, 'state', 'STATE_ERROR') if isinstance(exc, StateError) else failure(exc)
+        emit_diagnostics([detail])
         print('KEMDIKTISAINTEK_PRODUCTION_RUN=' + json.dumps(
-            {'status': 'BLOCKED', 'error': safe, 'post_attempted': False}, sort_keys=True))
+            {'status': 'BLOCKED', 'error': detail['exception_type'], 'post_attempted': False}, sort_keys=True))
         return 1
 
 

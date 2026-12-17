@@ -7,6 +7,7 @@ from datetime import timedelta
 import re
 from uuid import uuid4
 
+from kemdiktisaintek_diagnostics import diagnostic_step
 from kemdiktisaintek_prod_state import StateError, fingerprint, timestamp
 from kemdiktisaintek_prod_monitor import apply_poll, validate_capture
 from kemdiktisaintek_prod_delivery_policy import TIMING, eligibility
@@ -17,17 +18,28 @@ from kemdiktisaintek_prod_telegram import (switches, format_announcement, format
     document_filename, safe_pdf_url)
 
 
+def _checkpoint(backend, state, expected):
+    with diagnostic_step('checkpoint', 'CHECKPOINT_ERROR') as detail:
+        detail['checkpoint_status'] = 'UNACKNOWLEDGED'
+        result = backend.checkpoint(state, expected)
+        detail['checkpoint_status'] = 'ACKNOWLEDGED'
+        return result
+
+
 def observe(backend, capture):
     """Observation/admission checkpoint only. Does not inspect or POST Telegram."""
     old, sha = backend.load()
-    validate_capture(capture)
+    with diagnostic_step('capture', 'CAPTURE_VALIDATION_ERROR', checkpoint_status='NOT_REACHED') as detail:
+        detail['capture_health'] = 'FAILED'
+        validate_capture(capture)
+        detail['capture_health'] = 'HEALTHY'
     if old['policy_version'] == LEGACY_DELIVERY_POLICY:
         migrated = migrate_delivery_policy(old, at=capture.observed_at)
-        sha = backend.checkpoint(migrated, sha)
+        sha = _checkpoint(backend, migrated, sha)
         old, sha = backend.load()
     if old['policy_version'] == DELIVERY_POLICY:
         migrated = migrate_official_policy(old, at=capture.observed_at)
-        sha = backend.checkpoint(migrated, sha)
+        sha = _checkpoint(backend, migrated, sha)
         old, sha = backend.load()
     monitor, report = apply_poll(old['observation_state'], capture, max_poll_gap=TIMING.max_gap)
     state = change(old)
@@ -51,7 +63,7 @@ def observe(backend, capture):
             'expires_at': (timestamp(capture.observed_at) + TIMING.evidence_freshness).isoformat(),
             'item_sha256': fingerprint(item), 'baseline_sha256': monitor['baseline']['sha256'],
             'admission_policy_version': OFFICIAL_POLICY}
-    backend.checkpoint(state, sha)
+    _checkpoint(backend, state, sha)
     report.update(admissions=len(state['admissions']))
     return report
 
@@ -83,7 +95,7 @@ class Delivery:
         if state.get('operation_schema_version') == 1:
             return state, sha
         migrated = migrate_operation_schema(state, at=self.clock())
-        self.backend.checkpoint(migrated, sha)
+        _checkpoint(self.backend, migrated, sha)
         return self.backend.load()
 
     @staticmethod
@@ -115,7 +127,7 @@ class Delivery:
                 if op['status'] == 'SENDING':
                     op.update(status='AMBIGUOUS', error_classification='UNKNOWN_AFTER_RESTART')
             self._aggregate(row)
-        self.backend.checkpoint(state, sha)
+        _checkpoint(self.backend, state, sha)
         return len(keys)
 
     def reserve_initial(self, identifier, proof):
@@ -137,7 +149,7 @@ class Delivery:
             metadata = {'url': doc['url'], 'filename': document_filename(doc['url'], label), 'caption': ''}
             row['operations'].append(self._operation(f'attachment-{index}', 'ATTACHMENT', metadata, proof))
         state['outbox'][key] = row
-        self.backend.checkpoint(state, sha)
+        _checkpoint(self.backend, state, sha)
         return key
 
     def reserve_test(self, test_id, proof, *, approval):
@@ -161,7 +173,7 @@ class Delivery:
         row = {**self._reservation(key, None, 'TEST', message, proof), 'test_id': test_id}
         row['operations'] = [self._operation('summary', 'SUMMARY', message, proof)]
         state['outbox'][key] = row
-        self.backend.checkpoint(state, sha)
+        _checkpoint(self.backend, state, sha)
         return key
 
     def _reservation(self, key, identifier, kind, message, proof):
@@ -220,7 +232,7 @@ class Delivery:
             claimed = claimed_row['operations'][index]
             claimed.update(status='SENDING', attempt_id=uuid4().hex, sending_claimed_at=self.clock())
             self._aggregate(claimed_row)
-            self.backend.checkpoint(state, sha)
+            _checkpoint(self.backend, state, sha)
             current, current_sha = self._gate(proof)
             current_row = current['outbox'][key]
             current_op = current_row['operations'][index]
@@ -244,7 +256,7 @@ class Delivery:
             if index == 0:
                 final_row.update(payload=deepcopy(final_op['payload']), payload_hash=final_op['payload_hash'])
             try:
-                self.backend.checkpoint(final, current_sha)
+                _checkpoint(self.backend, final, current_sha)
             except Exception:
                 raise ReconciliationRequired(receipt) from None
             last_receipt = receipt
