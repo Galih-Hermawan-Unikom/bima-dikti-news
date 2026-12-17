@@ -18,6 +18,8 @@ from uuid import UUID
 from bs4 import BeautifulSoup
 import requests
 
+from kemdiktisaintek_diagnostics import diagnostic_step, endpoint_fields, note_attempt, note_response
+
 BASE = 'https://kemdiktisaintek.go.id'
 LIST = BASE + '/announcement'
 ARTICLE = '/announcement/article/'
@@ -348,6 +350,7 @@ class AnnouncementClient:
             if self.last_request is not None:
                 self.sleep(max(0, self.interval - (self.monotonic() - self.last_request)))
             self.last_request = self.monotonic()
+            note_attempt(attempt + 1)
             try:
                 response = self.session.get(url, timeout=(10, 30), allow_redirects=False,
                                             headers={'User-Agent': USER_AGENT})
@@ -358,6 +361,7 @@ class AnnouncementClient:
                 raise FetchError('NETWORK_TIMEOUT_OR_CONNECTION_FAILURE') from None
             except requests.RequestException:
                 raise FetchError('NETWORK_FAILURE') from None
+            note_response(response)
             if robots and response.status_code == 404:
                 return None
             if response.status_code in {500, 502, 503, 504} and attempt == 0:
@@ -365,7 +369,9 @@ class AnnouncementClient:
                 continue
             if response.status_code != 200:
                 raise FetchError(f'HTTP_{response.status_code}')
-            if len(response.content) > 5_000_000:
+            size = len(response.content)
+            note_response(response, size=size)
+            if size > 5_000_000:
                 raise FetchError('RESPONSE_TOO_LARGE')
             # Explicit UTF-8: requests guesses ISO-8859-1 on some text responses.
             try:
@@ -380,6 +386,10 @@ class AnnouncementClient:
             return body
 
     def check_robots(self):
+        with diagnostic_step('robots', 'UNKNOWN_ERROR', **endpoint_fields(BASE + '/robots.txt')):
+            self._load_robots()
+
+    def _load_robots(self):
         body = self._get(BASE + '/robots.txt', robots=True)
         rules = RobotFileParser()
         if body is None:

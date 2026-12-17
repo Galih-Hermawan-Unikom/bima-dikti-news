@@ -1,0 +1,30 @@
+# Draft for operator review. An approved copy under .github/workflows would be active.
+name: Kemdiktisaintek read-only diagnostic
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: >-
+      github.repository == 'Galih-Hermawan-Unikom/bima-dikti-news' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.head_ref == 'diagnostics/kemdiktisaintek-observability'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -B kemdiktisaintek_probe.py

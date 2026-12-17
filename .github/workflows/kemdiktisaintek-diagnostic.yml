@@ -1,0 +1,32 @@
+name: Kemdiktisaintek Diagnostic Probe
+on:
+  pull_request:
+    branches: [master]
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository == 'Galih-Hermawan-Unikom/bima-dikti-news' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'diagnostics/kemdiktisaintek-observability' &&
+      github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Run bounded read-only capture
+        env:
+          DIAGNOSTIC_READ_TOKEN: ${{ github.token }}
+          DIAGNOSTIC_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python -B kemdiktisaintek_runner_probe.py
